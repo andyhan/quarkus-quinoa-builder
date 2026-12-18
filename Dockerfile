@@ -8,6 +8,7 @@ ARG MVND_VERSION=1.0.6
 ENV MVND_HOME=/opt/mvnd
 ENV PATH="${MVND_HOME}/bin:${PATH}"
 ENV MVND_BINARY_URL=https://downloads.apache.org/maven/mvnd/${MVND_VERSION}/maven-mvnd-${MVND_VERSION}-linux-amd64.tar.gz
+ENV pnpm_config_registry="https://registry.npmmirror.com"
 
 USER root
 
@@ -20,10 +21,9 @@ RUN curl -sL https://deb.nodesource.com/setup_${NODE_VERSION}.x | bash - \
     && ln -s ${MVND_HOME}/bin/mvnd /usr/bin/mvnd \
     && rm -rf /var/lib/apt/lists/* /var/cache/apt/* 
 
-# Install pnpm via corepack
-RUN npm install --global npm \
-    && npm install --global corepack@latest \
-    && corepack enable \
-    && corepack prepare pnpm@latest-12 --activate \
-    && pnpm config set --location=global registry "https://registry.npmmirror.com/"
     
+# Copy standalone pnpm 12 (glibc build, includes node-gyp)
+COPY --from=ghcr.io/pnpm/pnpm:12 /opt/pnpm /opt/pnpm
+RUN for bin in pnpm pn pnpx pnx; do ln -s "/opt/pnpm/$bin" "/usr/local/bin/$bin"; done \
+    && node -v \
+    && pnpm -v
